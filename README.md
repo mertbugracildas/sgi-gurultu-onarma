@@ -48,6 +48,11 @@ python -m src.deney duzeltme --cikti sonuclar         # v2 tanıyıcı, Set12'de
 python -m src.deney bagimsiz --veri data/Kodak24 --cikti sonuclar
 ```
 
+## 3c. Ek deneme: çentik ve bant durduran (yalnızca doğrulama, seçimi değiştirmez)
+```bash
+python -m src.bant_deneyi --veri data/Set12 --cikti sonuclar   # sonuclar/bant_deneyi_ozet.csv
+```
+
 ## 4. Şekiller ve demo
 ```bash
 python -m src.gorsel --veri data/Set12 --cikti sonuclar     # sonuclar/sekiller/*.png
@@ -68,6 +73,7 @@ python -m src.deney dogrulama --veri data/Set12 --cikti /tmp/deneme --en_fazla 4
 | `testler/test_filtreler.py` | Onarma | Filtrelerin slayt formülleriyle eşdeğerlik testi |
 | `src/deney.py` | Onarma | Doğrulama/test, seçim, ölçüm, tablolar |
 | `src/gorsel.py` | Tanıma | Rapor şekilleri |
+| `src/bant_deneyi.py` | Tanıma | Ek deneme: çentik ve bant durduran filtre karşılaştırması |
 | `src/demo.py` | Onarma | Sunum demosu |
 
 ## Yöntem ilkeleri
