@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Set12 (doğrulama) ve BSD68 (test) gri tonlu görüntülerini DnCNN deposundan indirir,
-# ardından bağımsız doğrulama kümesi Kodak24'ü indirir (kodak_indir.sh).
 set -e
 TMP=$(mktemp -d)
 git clone --depth 1 --filter=blob:none --sparse https://github.com/cszn/DnCNN.git "$TMP/dncnn"

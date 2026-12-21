@@ -1,10 +1,3 @@
-"""Vektörleştirilmiş filtrelerin, slayttaki formüllerin piksel piksel döngüyle yazılmış
-karşılıklarıyla aynı sonucu verdiğini sınar. Girdi: ders slaytındaki 7x7 örnek matris
-(204 = tuz, 0 = biber) + rastgele bir görüntü.
-
-Çalıştırma:  python -m testler.test_filtreler
-Beklenen son satır: TÜM TESTLER GEÇTİ
-"""
 import numpy as np
 
 from src import filtreler as F
@@ -31,7 +24,6 @@ def _dongu(g, k, fonk):
 
 
 def _adaptif_dongu(g, s_max):
-    """Slayttaki algoritmanın birebir yazımı (Level A / Level B)."""
     r_max = s_max // 2
     p = np.pad(g, r_max, mode="symmetric")
     out = np.empty_like(g)
@@ -43,8 +35,8 @@ def _adaptif_dongu(g, s_max):
                 r = s // 2
                 w = p[y + r_max - r:y + r_max + r + 1, x + r_max - r:x + r_max + r + 1]
                 zmin, zmax, zmed = w.min(), w.max(), np.median(w)
-                if zmed - zmin > 0 and zmed - zmax < 0:          # Level A
-                    out[y, x] = zxy if (zxy - zmin > 0 and zxy - zmax < 0) else zmed  # Level B
+                if zmed - zmin > 0 and zmed - zmax < 0:
+                    out[y, x] = zxy if (zxy - zmin > 0 and zxy - zmax < 0) else zmed
                     break
                 s += 2
                 if s > s_max:
@@ -84,10 +76,8 @@ def main():
             durum = "GEÇTİ" if fark < 1e-6 else "KALDI"
             hata += durum == "KALDI"
             print(f"{ad:24s} {girdi_ad:9s} en büyük fark {fark:.2e}  {durum}")
-    # Slaytta elle hesaplanan değer: 204'ün 3x3 aritmetik ortalaması (komşuluk: satır 2-4, sütun 1-3) ~ 68
     print(f"Slayt kontrolü: 204 merkezli 3x3 aritmetik ortalama = {F.aritmetik(SLAYT, 3)[2, 1]:.1f} (slayt 68 diyor; 606/9 = 67,3)")
     print(f"Slayt kontrolü: 204 merkezli 3x3 medyan = {F.medyan(SLAYT, 3)[2, 1]:.0f}, 0 merkezli = {F.medyan(SLAYT, 3)[2, 4]:.0f}")
-    # Gürültü üreticisi: her sınıf hatasız çalışıyor mu
     f = rng.uniform(0, 255, (64, 64)).round()
     for s in SINIFLAR:
         for sev in SEVIYELER[s]:

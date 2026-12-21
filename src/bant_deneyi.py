@@ -1,26 +1,3 @@
-"""Ek deneme: periyodik gürültüde çentik filtresi ile bant durduran (band reject) filtrelerin karşılaştırılması.
-
-  python -m src.bant_deneyi --veri data/Set12 --cikti sonuclar
-
-Neden: Ders slaytı (Image Restoration, slayt 41-43) periyodik gürültüyü bant durduran filtreyle
-temizliyor; sistemimiz çentik filtresi kullanıyor. Bu deneme ikisini aynı örneklerde karşılaştırır.
-
-Kurallar:
-- Yalnızca doğrulama kümesi (Set12) kullanılır; test (BSD68) ve Kodak24 açılmaz.
-- Gürültülü örnekler doğrulama deneyindekilerle birebir aynıdır (aynı tohum: 42, 2 tekrar, 3 şiddet).
-  Bu yüzden buradaki çentik sonucu doğrulama tablosundaki "centik" sütunuyla aynı çıkmalıdır.
-- Sistemdeki filtre seçimi (secim.json) değişmez; bant durduran filtreler aday listesine eklenmez.
-
-Bant durduran filtreler (Gonzalez ve Woods, 3. baskı, Bölüm 5.4.1; ders slaytı 41-42).
-D(u,v): frekans düzleminde merkeze uzaklık, D0: bandın merkezi, W: bandın genişliği.
-  İdeal:       H = 0,  D0 - W/2 <= D <= D0 + W/2 ise;  aksi hâlde 1
-  Butterworth: H = 1 / (1 + [D W / (D^2 - D0^2)]^(2n))
-  Gauss:       H = 1 - exp(-[(D^2 - D0^2) / (D W)]^2)
-D0 elle verilmez: çentik filtresinin kullandığı tepe_bul() ile bulunan her tepenin merkeze uzaklığı
-alınır. Böylece iki filtre aynı tepe bilgisini kullanır; fark yalnızca neyin silindiğidir
-(çentik: yalnız tepenin çevresi, bant: o yarıçaptaki bütün halka). Birden çok tepe varsa her
-tepe için bir bant kurulur ve filtreler çarpılır.
-"""
 import argparse
 import os
 
@@ -32,7 +9,7 @@ from .deney import TOHUM, _yollar, goruntu_oku
 from .filtreler import centik, tepe_bul
 from .gurultu import SEVIYELER, SINIFLAR, gurultu_ekle
 
-GENISLIKLER = [4, 8, 16]  # W, piksel (frekans düzleminde)
+GENISLIKLER = [4, 8, 16]
 
 
 def _uzaklik(shape):
@@ -42,13 +19,12 @@ def _uzaklik(shape):
 
 
 def bant_maskesi(shape, D0, W, tur, n=2):
-    """Tek bir bant durduran maske H(u,v); merkez kaydırılmış (fftshift) düzende."""
     D = _uzaklik(shape)
     if tur == "ideal":
         return np.where(np.abs(D - D0) <= W / 2, 0.0, 1.0)
     fark = D ** 2 - D0 ** 2
-    fark = np.where(np.abs(fark) < 1e-9, 1e-9, fark)      # D = D0'da sıfıra bölmeyi önle
-    DW = np.maximum(D * W, 1e-9)                          # D = 0'da (merkez) sıfıra bölmeyi önle
+    fark = np.where(np.abs(fark) < 1e-9, 1e-9, fark)
+    DW = np.maximum(D * W, 1e-9)
     if tur == "butterworth":
         return 1.0 / (1.0 + (DW / fark) ** (2 * n))
     if tur == "gauss":
@@ -57,7 +33,6 @@ def bant_maskesi(shape, D0, W, tur, n=2):
 
 
 def bant_durduran(g, W, tur):
-    """Tepeleri bulur, her tepenin yarıçapında bir bant siler, ters Fourier ile görüntüye döner."""
     tepeler, _ = tepe_bul(g)
     if not tepeler:
         return g.copy()
@@ -93,7 +68,6 @@ def main():
         f = goruntu_oku(yol)
         for li, seviye in enumerate(SEVIYELER[sinif]):
             for t in range(a.tekrar):
-                # deney._isle ile aynı tohum: aynı gürültülü görüntü
                 rng = np.random.default_rng([TOHUM["dogrulama"], gi, SINIFLAR.index(sinif), li, t])
                 g = gurultu_ekle(f, sinif, seviye, rng)
                 for ad, fonk in yontemler().items():

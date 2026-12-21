@@ -1,12 +1,3 @@
-"""Onarma filtreleri (ders slaytı "Image Restoration": ortalama filtreleri, sıra istatistiği
-filtreleri, adaptif medyan, bant/çentik söndüren filtre).
-
-Tüm uzamsal filtreler slayttaki formüllerin vektörleştirilmiş karşılığıdır. Eşdeğerlik,
-testler/test_filtreler.py içinde piksel piksel döngüyle yazılmış sürümlere karşı sınanır.
-Kenarlar: ayna yansıtma (scipy 'reflect' = numpy 'symmetric').
-Sayısal kararlılık: geometrik/harmonik/kontraharmonik ortalamada 0 değerli piksellerde
-log(0) ve 1/0 oluşmaması için g+1 üzerinde hesaplanıp sonuçtan 1 çıkarılır.
-"""
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 from scipy import ndimage as ndi
@@ -19,7 +10,6 @@ def _pencereler(g, k):
     return sliding_window_view(np.pad(g, r, mode="symmetric"), (k, k)).reshape(*g.shape, k * k)
 
 
-# ---------- Ortalama filtreleri ----------
 def aritmetik(g, k=3):
     return ndi.uniform_filter(g, k, mode=KENAR)
 
@@ -39,7 +29,6 @@ def kontraharmonik(g, k=3, Q=1.5):
     return pay / payda - 1.0
 
 
-# ---------- Sıra istatistiği filtreleri ----------
 def medyan(g, k=3):
     return ndi.median_filter(g, k, mode=KENAR)
 
@@ -57,30 +46,24 @@ def orta_nokta(g, k=3):
 
 
 def alfa_kirpilmis(g, k=5, d=6):
-    """En küçük d/2 ve en büyük d/2 değer atılır, kalan mn-d değerin ortalaması alınır."""
     s = np.sort(_pencereler(g, k), axis=-1)
     return s[..., d // 2: k * k - d // 2].mean(axis=-1)
 
 
 def adaptif_medyan(g, s_max=7):
-    """Slayttaki A/B düzeyi algoritması. Pencere 3x3'ten başlar, s_max'a kadar büyür."""
     cikti = np.empty_like(g)
     bitti = np.zeros(g.shape, bool)
     for s in range(3, s_max + 1, 2):
         zmin, zmax, zmed = en_kucuk(g, s), en_buyuk(g, s), medyan(g, s)
-        a_tamam = (zmed - zmin > 0) & (zmed - zmax < 0) & ~bitti   # A1 > 0 ve A2 < 0 -> B düzeyi
-        b_tamam = (g - zmin > 0) & (g - zmax < 0)                     # B1 > 0 ve B2 < 0 -> zxy
+        a_tamam = (zmed - zmin > 0) & (zmed - zmax < 0) & ~bitti
+        b_tamam = (g - zmin > 0) & (g - zmax < 0)
         cikti[a_tamam] = np.where(b_tamam, g, zmed)[a_tamam]
         bitti |= a_tamam
-    cikti[~bitti] = zmed[~bitti]  # pencere s_max'ı aştı -> zmed (s_max penceresinin medyanı)
+    cikti[~bitti] = zmed[~bitti]
     return cikti
 
 
-# ---------- Frekans alanı: otomatik çentik filtresi ----------
 def tepe_bul(g, merkez_yaricap=None, esik=2.5, en_fazla=4):
-    """Fourier genlik spektrumunda periyodik gürültü tepelerini bulur.
-    Dönen: (tepeler [(v, u), ...] merkez kaydırılmış koordinatta, en büyük tepe skoru).
-    Skor = log genlik - yerel medyan arka plan (spektrum sızıntısını azaltmak için Hann penceresi)."""
     M, N = g.shape
     w = np.outer(np.hanning(M), np.hanning(N))
     L = np.log1p(np.abs(np.fft.fftshift(np.fft.fft2((g - g.mean()) * w))))
@@ -89,15 +72,15 @@ def tepe_bul(g, merkez_yaricap=None, esik=2.5, en_fazla=4):
     yy, xx = np.mgrid[0:M, 0:N]
     if merkez_yaricap is None:
         merkez_yaricap = 0.04 * min(M, N)
-    fark[(yy - cy) ** 2 + (xx - cx) ** 2 <= merkez_yaricap ** 2] = 0  # düşük frekans = görüntünün kendisi
+    fark[(yy - cy) ** 2 + (xx - cx) ** 2 <= merkez_yaricap ** 2] = 0
     fark[:, cx] = 0
-    fark[cy, :] = 0  # eksenlerdeki çizgiler kenar süreksizliğinden gelir
+    fark[cy, :] = 0
     skor = float(fark.max())
     yerel_max = (fark == ndi.maximum_filter(fark, 7)) & (fark > esik)
     adaylar = sorted(zip(*np.nonzero(yerel_max)), key=lambda p: -fark[p])
     tepeler = []
     for v, u in adaylar:
-        if v < cy or (v == cy and u < cx):  # simetrik çiftin yalnızca bir yarısını tut
+        if v < cy or (v == cy and u < cx):
             continue
         tepeler.append((int(v), int(u)))
         if len(tepeler) == en_fazla:
@@ -106,8 +89,6 @@ def tepe_bul(g, merkez_yaricap=None, esik=2.5, en_fazla=4):
 
 
 def centik(g, D0=4.0, n=2, esik=2.5):
-    """Butterworth çentik söndüren filtre; tepeler otomatik bulunur.
-    H = prod_k [1 / (1 + (D0 / D_k)^2n)] * [1 / (1 + (D0 / D_-k)^2n)]"""
     M, N = g.shape
     tepeler, _ = tepe_bul(g, esik=esik)
     if not tepeler:
@@ -123,7 +104,6 @@ def centik(g, D0=4.0, n=2, esik=2.5):
     return np.real(np.fft.ifft2(np.fft.ifftshift(G * H)))
 
 
-# ---------- Aday yapılandırmalar ----------
 FONKSIYONLAR = {
     "aritmetik": aritmetik, "geometrik": geometrik, "harmonik": harmonik,
     "kontraharmonik": kontraharmonik, "medyan": medyan, "en_kucuk": en_kucuk,
@@ -136,7 +116,6 @@ def _c(ad, **p):
     return {"ad": ad, **p}
 
 
-# Ad -> filtre ya da filtre zinciri (soldan sağa uygulanır)
 ADAYLAR = {
     "yok": [],
     "aritmetik_3": [_c("aritmetik", k=3)],

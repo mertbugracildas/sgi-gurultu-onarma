@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Bağımsız doğrulama kümesi (ön kayıt 2): Kodak24, FFDNet deposundan. Renkli; kodda gri tona çevrilir.
 set -e
 TMP=$(mktemp -d)
 git clone --depth 1 --filter=blob:none --sparse https://github.com/cszn/FFDNet.git "$TMP/ffdnet"

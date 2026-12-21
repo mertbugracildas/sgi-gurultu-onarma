@@ -1,22 +1,3 @@
-"""Deney düzeneği.
-
-  Doğrulama:  python -m src.deney dogrulama --veri data/Set12 --cikti sonuclar
-     - Her görüntüye 7 gürültü sınıfı x 3 şiddet x T tekrar uygulanır.
-     - Her bozuk görüntüde tüm aday filtreler denenir (PSNR, SSIM).
-     - Her gürültü sınıfı için ortalama PSNR'ı en yüksek filtre seçilir (secim.json).
-     - "Tek filtre" taban çizgisi: tüm sınıflarda ortalaması en yüksek TEK filtre.
-     - Tanıma ağacı eğitilir; başarısı görüntü bazlı GroupKFold ile (OOF) ölçülür.
-
-  Analiz (deney tekrarlanmadan):  python -m src.deney analiz --cikti sonuclar
-     - Kayıtlı doğrulama sonuçlarından OOF tanımayla sistem tablosu ve hata maliyeti.
-
-  Düzeltme (ön kayıt 2):  python -m src.deney duzeltme --cikti sonuclar
-  Bağımsız küme (bir kez):  python -m src.deney bagimsiz --veri data/Kodak24 --cikti sonuclar
-
-  Test (bir kez):  python -m src.deney test --veri data/BSD68 --cikti sonuclar
-     - Doğrulamadan bağımsız görüntüler ve farklı tohum.
-     - Kilit dosyası: ikinci kez çalıştırılırsa hata verir.
-"""
 import argparse
 import glob
 import json
@@ -91,14 +72,12 @@ def dogrulama(a):
     fdf.to_csv(os.path.join(a.cikti, "dogrulama_filtre.csv"), index=False)
     odf.to_csv(os.path.join(a.cikti, "dogrulama_oznitelik.csv"), index=False)
 
-    # 1) Filtre seçimi (yalnızca doğrulama verisiyle)
     tablo = fdf.groupby(["sinif", "filtre"])[["psnr", "ssim"]].mean().reset_index()
     secim = {s: tablo[tablo.sinif == s].sort_values("psnr").iloc[-1].filtre for s in SINIFLAR}
     tek = fdf.groupby("filtre").psnr.mean().idxmax()
     tablo.pivot(index="filtre", columns="sinif", values="psnr")[SINIFLAR].round(2).to_csv(
         os.path.join(a.cikti, "dogrulama_psnr_tablosu.csv"))
 
-    # 2) Tanıma ağacı: tüm doğrulamayla eğitilir; başarısı analiz() içinde OOF ile ölçülür
     from sklearn.tree import export_text
     model = siniflandirici_olustur().fit(odf[OZNITELIKLER].values, odf.sinif.values)
     joblib.dump(model, os.path.join(a.cikti, "tanima_agaci.joblib"))
@@ -120,7 +99,6 @@ YONTEMLER = ["gurultulu", "tek_filtre", "adaptif", "kahin", "tavan"]
 
 
 def oof_tahmin(odf, oz=OZNITELIKLER):
-    """Görüntü bazlı GroupKFold: aynı görüntünün gürültülü kopyaları aynı katta kalır."""
     from sklearn.model_selection import GroupKFold
     X, y, grup = odf[oz].values, odf.sinif.values, odf.goruntu.values
     oof = np.empty(len(y), dtype=object)
@@ -131,7 +109,6 @@ def oof_tahmin(odf, oz=OZNITELIKLER):
 
 
 def sistem_tablosu(fdf, odf, secim):
-    """odf'te 'tahmin' sütunu olmalı. Her örnek için 5 yöntemin PSNR/SSIM'ini toplar."""
     k = ANAHTAR
     df = odf[k + ["tahmin"]].copy()
     sec = secim["sinif_filtre"]
@@ -153,7 +130,6 @@ def sistem_tablosu(fdf, odf, secim):
     ozet.loc["TUMU"] = _ozet(df)
     seviye = pd.DataFrame({(s, l): _ozet(g) for (s, l), g in df.groupby(["sinif", "seviye"])}).T
 
-    # Hata maliyeti: yanlış tanınan örneklerde "doğru tanınsaydı" ile kıyasla kayıp (dB)
     yanlis = df[~df.dogru]
     maliyet = (yanlis.assign(kayip=yanlis.psnr_kahin - yanlis.psnr_adaptif)
                .groupby(["sinif", "tahmin"]).agg(n=("kayip", "size"), ort_kayip_db=("kayip", "mean"),
@@ -179,8 +155,6 @@ def _yaz(onek, cikti, df, ozet, seviye, maliyet):
 
 
 def analiz(a):
-    """Kayıtlı doğrulama CSV'lerinden sistemin doğrulama başarısını hesaplar (yeniden deney yok).
-    Tanıma OOF; filtre seçimi tüm doğrulamayla yapıldığı için bu tablo hafif iyimserdir."""
     fdf = pd.read_csv(os.path.join(a.cikti, "dogrulama_filtre.csv"))
     odf = pd.read_csv(os.path.join(a.cikti, "dogrulama_oznitelik.csv"))
     secim = json.load(open(os.path.join(a.cikti, "secim.json")))
@@ -207,8 +181,6 @@ def test(a):
 
 
 def duzeltme(a):
-    """Ön kayıt 2: v2 tanıyıcıyı (oran_255/oran_0 yok) yalnızca doğrulama öznitelikleriyle eğitir,
-    v1 ile doğrulamada (OOF) karşılaştırır. Deney tekrarlanmaz, kayıtlı CSV'ler kullanılır."""
     from sklearn.tree import export_text
     fdf = pd.read_csv(os.path.join(a.cikti, "dogrulama_filtre.csv"))
     odf = pd.read_csv(os.path.join(a.cikti, "dogrulama_oznitelik.csv"))
@@ -238,7 +210,6 @@ def _parlaklik(yollar, kucult=None, esik=225):
 
 
 def bagimsiz(a):
-    """Ön kayıt 2: Kodak24'te v1 ve v2 tanıyıcıyı bir kez karşılaştırır (kilitli)."""
     kilit = os.path.join(a.cikti, "bagimsiz.kilit")
     if os.path.exists(kilit):
         raise SystemExit(f"Bağımsız küme daha önce açılmış ({kilit}). Yalnızca bir kez çalıştırılır.")

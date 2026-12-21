@@ -1,12 +1,3 @@
-"""Sunum demosu: bir görüntüde gürültü türünü tanır, uygun filtreyi seçip uygular.
-
-  # Temiz görüntüye gürültü ekleyip dene (PSNR de yazılır):
-  python -m src.demo --goruntu data/Set12/05.png --gurultu tuz_biber --seviye 2
-  # Zaten gürültülü bir görüntüde:
-  python -m src.demo --goruntu bozuk.png
-  # BSD68 testindeki eski tanıyıcıyla karşılaştırmak için: --surum v1
-Çıktı: demo_cikti.png (gürültülü | onarılmış [| temiz]) ve ekranda tanıma olasılıkları.
-"""
 import argparse
 import json
 import os

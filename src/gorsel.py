@@ -1,14 +1,3 @@
-"""Rapor ve sunum şekilleri.
-
-  python -m src.gorsel --veri data/Set12 --cikti sonuclar
-Üretilenler (sonuclar/sekiller/):
-  1_gurultu_ornekleri.png   7 gürültü türü + düz bir bölgenin histogramı (Gonzalez'in yöntemi)
-  2_spektrum_centik.png     periyodik gürültü: spektrum, bulunan tepeler, çentik maskesi, sonuç
-  3_psnr_isi_haritasi.png   doğrulamada filtre x gürültü türü ortalama PSNR
-  4_karisiklik.png          test karışıklık matrisi (test açıldıysa)
-  5_onarim_ornekleri.png    temiz / gürültülü / tek filtre / adaptif sistem
-  6_kodak_v1_v2.png         Kodak24'te v1/v2 tanıyıcı karışıklık matrisleri + 'tuz' sanılma oranı
-"""
 import argparse
 import glob
 import json
@@ -31,8 +20,6 @@ plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.righ
 
 
 def _duz_bolge(f, b=32):
-    """Temiz görüntüde varyansı en düşük b x b blok. Ortalaması orta gri (80-180) olan bloklar
-    arasından seçilir; koyu/parlak blokta gürültü 0/255'e kırpılıp histogram şeklini bozar."""
     m = ndi.uniform_filter(f, b)
     v = ndi.uniform_filter(f ** 2, b) - m ** 2
     v[(m < 80) | (m > 180)] = np.inf
@@ -134,7 +121,6 @@ def karisiklik(cikti, yol):
 
 
 def bagimsiz_karsilastirma(cikti, yol):
-    """Kodak24: v1 ve v2 tanıyıcının karışıklık matrisleri + parlak görüntülerde 'tuz' sanılma oranı."""
     p1, p2 = (os.path.join(cikti, f"bagimsiz_{v}_karisiklik.csv") for v in ("v1", "v2"))
     if not (os.path.exists(p1) and os.path.exists(p2)):
         return False
@@ -175,7 +161,7 @@ def bagimsiz_karsilastirma(cikti, yol):
 def onarim_ornekleri(f, cikti, yol):
     secim = json.load(open(os.path.join(cikti, "secim.json")))
     rng = np.random.default_rng(11)
-    siniflar = ["gauss", "periyodik", "karma"]  # tek filtre ile adaptif seçimin farklı olduğu türler
+    siniflar = ["gauss", "periyodik", "karma"]
     fig, ax = plt.subplots(len(siniflar), 4, figsize=(11, 3 * len(siniflar)))
     from skimage.metrics import peak_signal_noise_ratio as psnr
     for i, s in enumerate(siniflar):
