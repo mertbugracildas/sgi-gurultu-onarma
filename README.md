@@ -90,3 +90,11 @@ python -m src.deney dogrulama --veri data/Set12 --cikti /tmp/deneme --en_fazla 4
 - Zhang, K. vd. (2017). Beyond a Gaussian denoiser (DnCNN). *IEEE TIP*, 26(7). (Set12 ve BSD68 test kümeleri bu çalışmanın deposundan alınmıştır.)
 - Martin, D. vd. (2001). A database of human segmented natural images (BSD). *ICCV*.
 
+## Açıklık notları
+- Kod geliştirilirken programın çalışıp çalışmadığını denemek için BSD68'in ilk 3-4 görüntüsü yarı boyutta
+  çalıştırıldı. Bu bir test değildi ve hiçbir filtre, eşik ya da öznitelik seçiminde kullanılmadı. Resmî test,
+  kararlar dondurulduktan sonra kümenin tamamıyla bir kez yapıldı.
+- Bant durduran filtre denemesinden (`src/bant_deneyi.py`) önce, farklı tohumla üretilmiş Set12 örneklerinde
+  yalnız Butterworth bant durduranla geçici bir ön deneme yapıldı (çentik 30,93, en iyi bant 28,96 dB).
+  Rapordaki bant durduran sayıları bu betikten alınır.
+- Kodak24'teki tanıyıcı düzeltmesinin (v2) ölçütleri `on_kayit_v2.md` ile küme açılmadan önce kaydedildi.
