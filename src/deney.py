@@ -253,12 +253,12 @@ def bagimsiz(a):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("asama", choices=["dogrulama", "analiz", "test", "duzeltme", "bagimsiz"])
-    p.add_argument("--veri", default=None, help="dogrulama ve test için zorunlu")
+    p.add_argument("--veri", default=None)
     p.add_argument("--cikti", default="sonuclar")
-    p.add_argument("--tekrar", type=int, default=2, help="doğrulamada her örneğin tekrar sayısı")
-    p.add_argument("--en_fazla", type=int, default=None, help="yalnızca deneme için: ilk N görüntü")
-    p.add_argument("--kucult", type=int, default=None, help="yalnızca deneme için: görüntüyü N kat küçült")
-    p.add_argument("--is_sayisi", type=int, default=None, help="paralel süreç sayısı (varsayılan: tüm çekirdekler)")
+    p.add_argument("--tekrar", type=int, default=2)
+    p.add_argument("--en_fazla", type=int, default=None)
+    p.add_argument("--kucult", type=int, default=None)
+    p.add_argument("--is_sayisi", type=int, default=None)
     a = p.parse_args()
     if a.asama not in ("analiz", "duzeltme") and not a.veri:
         p.error("--veri gerekli")

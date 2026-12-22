@@ -19,12 +19,11 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--goruntu", required=True)
     p.add_argument("--gurultu", choices=SINIFLAR, default=None)
-    p.add_argument("--seviye", type=int, default=1, choices=[0, 1, 2], help="0 hafif, 1 orta, 2 ağır")
+    p.add_argument("--seviye", type=int, default=1, choices=[0, 1, 2])
     p.add_argument("--model", default="sonuclar")
     p.add_argument("--cikti", default="demo_cikti.png")
     p.add_argument("--tohum", type=int, default=0)
-    p.add_argument("--surum", choices=["v1", "v2"], default="v2",
-                   help="tanıyıcı: v2 (varsayılan, oran_255/oran_0 yok) ya da v1 (BSD68 testindeki sürüm)")
+    p.add_argument("--surum", choices=["v1", "v2"], default="v2")
     a = p.parse_args()
 
     secim = json.load(open(os.path.join(a.model, "secim.json")))

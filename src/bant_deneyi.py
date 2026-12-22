@@ -56,7 +56,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--veri", default="data/Set12")
     p.add_argument("--cikti", default="sonuclar")
-    p.add_argument("--tekrar", type=int, default=2, help="doğrulama deneyindekiyle aynı olmalı")
+    p.add_argument("--tekrar", type=int, default=2)
     a = p.parse_args()
     if os.path.normpath(a.veri) != os.path.normpath("data/Set12"):
         raise SystemExit("Bu deneme yalnızca doğrulama kümesinde (data/Set12) çalıştırılır.")

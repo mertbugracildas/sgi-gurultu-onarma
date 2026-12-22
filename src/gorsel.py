@@ -183,7 +183,7 @@ def onarim_ornekleri(f, cikti, yol):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--veri", default="data/Set12")
-    p.add_argument("--goruntu", default=None, help="örneklerde kullanılacak görüntü (varsayılan: klasördeki ilk)")
+    p.add_argument("--goruntu", default=None)
     p.add_argument("--cikti", default="sonuclar")
     a = p.parse_args()
     klasor = os.path.join(a.cikti, "sekiller")
